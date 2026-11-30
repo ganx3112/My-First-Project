@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import confetti from 'canvas-confetti';
+import { supabase } from '../supabaseClient';
 import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
 import DashboardStats from '../components/DashboardStats';
@@ -27,8 +28,23 @@ export default function Dashboard() {
   const [isDarkMode, setIsDarkMode] = useState(() => getStoredTheme());
 
   // Tasks state
-  const [tasks, setTasks] = useState(() => getStoredTasks());
+  const [tasks, setTasks] = useState([]);
+  // Fetch tasks from Supabase when page loads
+  useEffect(() => {
+    async function fetchTasks() {
+      const { data, error } = await supabase
+        .from('tasks')
+        .select('*')
+        .order('created_at', { ascending: false });
 
+      if (error) {
+        console.error('Error loading tasks:', error);
+      } else {
+        setTasks(data);
+      }
+    }
+    fetchTasks();
+  }, []);
   // Categories state
   const [categories, setCategories] = useState(() => getStoredCategories());
 
@@ -118,42 +134,62 @@ export default function Dashboard() {
   };
 
   // Task Operations
-  const handleSaveTask = (taskData) => {
+  const handleSaveTask = async (taskData) => {
     if (taskData.id) {
-      // Update existing
+      const { error } = await supabase
+        .from('tasks')
+        .update({ title: taskData.title })
+        .eq('id', taskData.id);
+
+      if (error) {
+        addToast('Error', 'Could not update task.', 'error');
+        return;
+      }
+
       setTasks((prev) =>
         prev.map((t) => (t.id === taskData.id ? { ...t, ...taskData } : t))
       );
       addToast('Task Updated', `"${taskData.title}" was successfully updated.`, 'success');
     } else {
-      // Add new
-      const newTask = {
-        ...taskData,
-        id: `task-${Date.now()}`
-      };
-      setTasks((prev) => [newTask, ...prev]);
-      addToast('Task Created', `"${newTask.title}" has been added to your board.`, 'success');
+      const { data, error } = await supabase
+        .from('tasks')
+        .insert([{ title: taskData.title, completed: false }])
+        .select();
+
+      if (error) {
+        addToast('Error', 'Could not create task.', 'error');
+        return;
+      }
+
+      setTasks((prev) => [data[0], ...prev]);
+      addToast('Task Created', `"${data[0].title}" has been added to your board.`, 'success');
     }
     setEditingTask(null);
   };
 
-  const handleToggleComplete = (taskId) => {
+  const handleToggleComplete = async (taskId) => {
+    const targetTask = tasks.find((t) => t.id === taskId);
+    if (!targetTask) return;
+
+    const newCompleted = !targetTask.completed;
+
+    const { error } = await supabase
+      .from('tasks')
+      .update({ completed: newCompleted })
+      .eq('id', taskId);
+
+    if (error) {
+      addToast('Error', 'Could not update status.', 'error');
+      return;
+    }
+
+    if (newCompleted) {
+      triggerCelebration();
+      addToast('Great Job!', `Task marked as complete! 🎉`, 'success');
+    }
+
     setTasks((prev) =>
-      prev.map((t) => {
-        if (t.id === taskId) {
-          const newCompleted = !t.completed;
-          if (newCompleted) {
-            triggerCelebration();
-            addToast('Great Job!', `Task marked as complete! 🎉`, 'success');
-          }
-          return {
-            ...t,
-            completed: newCompleted,
-            completedAt: newCompleted ? new Date().toISOString() : null
-          };
-        }
-        return t;
-      })
+      prev.map((t) => (t.id === taskId ? { ...t, completed: newCompleted } : t))
     );
   };
 
@@ -174,8 +210,19 @@ export default function Dashboard() {
     );
   };
 
-  const handleDeleteTask = (taskId) => {
+  const handleDeleteTask = async (taskId) => {
     const taskToDelete = tasks.find((t) => t.id === taskId);
+
+    const { error } = await supabase
+      .from('tasks')
+      .delete()
+      .eq('id', taskId);
+
+    if (error) {
+      addToast('Error', 'Could not delete task.', 'error');
+      return;
+    }
+
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
     addToast('Task Deleted', `"${taskToDelete?.title || 'Task'}" has been permanently removed.`, 'delete');
   };
