@@ -135,10 +135,19 @@ export default function Dashboard() {
 
   // Task Operations
   const handleSaveTask = async (taskData) => {
+    const payload = {
+      title: taskData.title,
+      description: taskData.description || '',
+      priority: taskData.priority || 'Medium',
+      category: taskData.category || 'Work',
+      dueDate: taskData.dueDate || null,
+      important: taskData.important || false,
+    };
+
     if (taskData.id) {
       const { error } = await supabase
         .from('tasks')
-        .update({ title: taskData.title })
+        .update(payload)
         .eq('id', taskData.id);
 
       if (error) {
@@ -147,13 +156,13 @@ export default function Dashboard() {
       }
 
       setTasks((prev) =>
-        prev.map((t) => (t.id === taskData.id ? { ...t, ...taskData } : t))
+        prev.map((t) => (t.id === taskData.id ? { ...t, ...payload } : t))
       );
       addToast('Task Updated', `"${taskData.title}" was successfully updated.`, 'success');
     } else {
       const { data, error } = await supabase
         .from('tasks')
-        .insert([{ title: taskData.title, completed: false }])
+        .insert([{ ...payload, completed: false }])
         .select();
 
       if (error) {
@@ -193,20 +202,30 @@ export default function Dashboard() {
     );
   };
 
-  const handleToggleImportant = (taskId) => {
+  const handleToggleImportant = async (taskId) => {
+    const targetTask = tasks.find((t) => t.id === taskId);
+    if (!targetTask) return;
+
+    const newImportant = !targetTask.important;
+
+    const { error } = await supabase
+      .from('tasks')
+      .update({ important: newImportant })
+      .eq('id', taskId);
+
+    if (error) {
+      addToast('Error', 'Could not update important status.', 'error');
+      return;
+    }
+
+    addToast(
+      newImportant ? 'Starred' : 'Unstarred',
+      newImportant ? 'Added to Important tasks.' : 'Removed from Important tasks.',
+      'info'
+    );
+
     setTasks((prev) =>
-      prev.map((t) => {
-        if (t.id === taskId) {
-          const newImportant = !t.important;
-          addToast(
-            newImportant ? 'Starred' : 'Unstarred',
-            newImportant ? 'Added to Important tasks.' : 'Removed from Important tasks.',
-            'info'
-          );
-          return { ...t, important: newImportant };
-        }
-        return t;
-      })
+      prev.map((t) => (t.id === taskId ? { ...t, important: newImportant } : t))
     );
   };
 
