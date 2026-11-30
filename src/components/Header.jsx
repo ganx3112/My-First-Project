@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 export default function Header({
+  session,
   isDarkMode,
   onToggleTheme,
   onOpenMobileMenu,
@@ -232,10 +233,13 @@ export default function Header({
           {/* Profile Avatar */}
           <div className="relative pl-1">
             <img
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-              alt="Alex Morgan"
+              src={
+                session?.user?.user_metadata?.avatar_url ||
+                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop'
+              }
+              alt={session?.user?.user_metadata?.full_name || 'User'}
+              title={session?.user?.user_metadata?.full_name || 'Online'}
               className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover ring-2 ring-indigo-500/30 cursor-pointer hover:ring-indigo-500 transition-all"
-              title="Alex Morgan (Online)"
             />
           </div>
         </div>

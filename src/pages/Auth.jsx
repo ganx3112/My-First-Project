@@ -3,6 +3,7 @@ import { supabase } from '../supabaseClient';
 
 export default function Auth() {
     const [isSignUp, setIsSignUp] = useState(false);
+    const [isForgotPassword, setIsForgotPassword] = useState(false);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
@@ -12,8 +13,16 @@ export default function Auth() {
         e.preventDefault();
         setLoading(true);
         setMessage('');
-
-        if (isSignUp) {
+        if (isForgotPassword) {
+            const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                redirectTo: window.location.origin,
+            });
+            if (error) {
+                setMessage(error.message);
+            } else {
+                setMessage('Password reset link sent! Check your email.');
+            }
+        } else if (isSignUp) {
             const { error } = await supabase.auth.signUp({ email, password });
             if (error) {
                 setMessage(error.message);
@@ -51,20 +60,35 @@ export default function Auth() {
                             className="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-indigo-500"
                         />
                     </div>
+                    {!isForgotPassword && (
+                        <div>
+                            <label className="block text-xs font-medium text-slate-400 mb-1">Password</label>
+                            <input
+                                type="password"
+                                required
+                                minLength={6}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                placeholder="••••••••"
+                                className="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-indigo-500"
+                            />
+                        </div>
+                    )}
 
-                    <div>
-                        <label className="block text-xs font-medium text-slate-400 mb-1">Password</label>
-                        <input
-                            type="password"
-                            required
-                            minLength={6}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="••••••••"
-                            className="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-indigo-500"
-                        />
-                    </div>
-
+                    {!isSignUp && !isForgotPassword && (
+                        <div className="text-right">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setIsForgotPassword(true);
+                                    setMessage('');
+                                }}
+                                className="text-xs text-indigo-400 hover:underline"
+                            >
+                                Forgot Password?
+                            </button>
+                        </div>
+                    )}
                     {message && (
                         <p className="text-xs text-amber-400 bg-amber-950/40 border border-amber-800/50 rounded-lg p-2.5">
                             {message}

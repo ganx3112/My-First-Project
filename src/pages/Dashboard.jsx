@@ -380,6 +380,7 @@ export default function Dashboard({ session }) {
 
       {/* Left Sidebar */}
       <Sidebar
+        session={session}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
         activeTab={activeTab}
@@ -402,6 +403,7 @@ export default function Dashboard({ session }) {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
         <Header
+          session={session}
           isDarkMode={isDarkMode}
           onToggleTheme={handleToggleTheme}
           onOpenMobileMenu={() => setIsSidebarOpen(true)}
