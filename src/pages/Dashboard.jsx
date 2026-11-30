@@ -23,7 +23,7 @@ import {
   INITIAL_TASKS
 } from '../utils/storage';
 
-export default function Dashboard() {
+export default function Dashboard({ session }) {
   // Theme state
   const [isDarkMode, setIsDarkMode] = useState(() => getStoredTheme());
 
@@ -35,6 +35,7 @@ export default function Dashboard() {
       const { data, error } = await supabase
         .from('tasks')
         .select('*')
+        .eq('user_id', session.user.id)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -44,7 +45,7 @@ export default function Dashboard() {
       }
     }
     fetchTasks();
-  }, []);
+  }, [session.user.id]);
   // Categories state
   const [categories, setCategories] = useState(() => getStoredCategories());
 
@@ -162,7 +163,7 @@ export default function Dashboard() {
     } else {
       const { data, error } = await supabase
         .from('tasks')
-        .insert([{ ...payload, completed: false }])
+        .insert([{ ...payload, completed: false, user_id: session.user.id }])
         .select();
 
       if (error) {
@@ -416,6 +417,18 @@ export default function Dashboard() {
         {/* Dashboard Body */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
           {/* Summary Statistics */}
+          {/* Logged-in User & Logout Bar */}
+          <div className="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+            <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              Logged in as: <strong className="text-indigo-500">{session.user.email}</strong>
+            </span>
+            <button
+              onClick={() => supabase.auth.signOut()}
+              className="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white text-xs font-semibold transition"
+            >
+              Logout
+            </button>
+          </div>
           <DashboardStats stats={stats} />
 
           {/* Filter & View Controls */}
